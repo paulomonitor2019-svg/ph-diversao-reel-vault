@@ -108,6 +108,38 @@ export function filterMovies(movies: Movie[], busca = "", genero = "") {
       (!genero || m.genero === genero),
   );
 }
+// O back-end Java usa alguns nomes diferentes dos da tela
+// (duracaoMinutos, urlCartaz e id numérico). Esta função traduz
+// a resposta da API para o formato Movie que a tela já conhece.
+interface ApiMovie {
+  id: number | string;
+  titulo: string;
+  ano: number;
+  genero: string;
+  nota: number;
+  duracao?: number;
+  duracaoMinutos?: number;
+  sinopse: string;
+  cartaz?: string;
+  urlCartaz?: string;
+  classificacao: string;
+}
+
+function fromApiMovie(apiMovie: ApiMovie): Movie {
+  const demo = demoMovies.find((m) => m.id === String(apiMovie.id));
+  return {
+    id: String(apiMovie.id),
+    titulo: apiMovie.titulo,
+    ano: apiMovie.ano,
+    genero: apiMovie.genero === "Ficção científica" ? "Ficção" : apiMovie.genero,
+    nota: apiMovie.nota,
+    duracao: apiMovie.duracao ?? apiMovie.duracaoMinutos ?? 0,
+    sinopse: apiMovie.sinopse,
+    cartaz: apiMovie.cartaz || apiMovie.urlCartaz || demo?.cartaz || "",
+    classificacao: apiMovie.classificacao,
+  };
+}
+
 export async function getMovies(busca = ""): Promise<Movie[]> {
   const base = import.meta.env["VITE_API_URL"];
   if (!base) return filterMovies(demoMovies, busca);
@@ -115,7 +147,8 @@ export async function getMovies(busca = ""): Promise<Movie[]> {
     `${base.replace(/\/$/, "")}/api/filmes${busca ? `?busca=${encodeURIComponent(busca)}` : ""}`,
   );
   if (!response.ok) throw new Error("Não foi possível carregar os filmes. Tente novamente.");
-  return response.json();
+  const filmes: ApiMovie[] = await response.json();
+  return filmes.map(fromApiMovie);
 }
 export async function getMovie(id: string): Promise<Movie | null> {
   const base = import.meta.env["VITE_API_URL"];
@@ -123,7 +156,7 @@ export async function getMovie(id: string): Promise<Movie | null> {
   const response = await fetch(`${base.replace(/\/$/, "")}/api/filmes/${encodeURIComponent(id)}`);
   if (response.status === 404) return null;
   if (!response.ok) throw new Error("Não foi possível carregar o filme.");
-  return response.json();
+  return fromApiMovie(await response.json());
 }
 export const moviesOptions = (busca = "") =>
   queryOptions({ queryKey: ["filmes", busca], queryFn: () => getMovies(busca) });
