@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project architecture
+- Keep movie API access and demo data in src/services/api.ts; VITE_API_URL switches the catalogue to the future REST service without changing presentation.
+- Keep reusable catalogue UI and browser-only favorites context in src/components/catalog; storage reads happen after hydration to preserve SSR safety.
